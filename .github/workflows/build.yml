@@ -1,0 +1,60 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    name: Typecheck against latest Vencord
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout GrammarCord
+        uses: actions/checkout@v4
+        with:
+          path: grammarCheck
+
+      - name: Checkout Vencord
+        uses: actions/checkout@v4
+        with:
+          repository: Vendicated/Vencord
+          ref: main
+          path: Vencord
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: Vencord/pnpm-lock.yaml
+
+      - name: Install Vencord deps
+        working-directory: Vencord
+        run: pnpm install --frozen-lockfile
+
+      - name: Drop plugin into userplugins
+        run: |
+          mkdir -p Vencord/src/userplugins
+          cp -r grammarCheck/src/grammarCheck Vencord/src/userplugins/grammarCheck
+
+      - name: Build Vencord (verifies plugin compiles & bundles)
+        working-directory: Vencord
+        run: pnpm build
+
+      - name: Confirm plugin made it into the bundle
+        working-directory: Vencord
+        run: |
+          if ! grep -q "GrammarCheck" dist/renderer.js; then
+            echo "GrammarCheck not found in renderer.js — build did not include the plugin"
+            exit 1
+          fi
+          echo "OK: GrammarCheck found in renderer bundle"

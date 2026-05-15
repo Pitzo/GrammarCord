@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.cache/
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# logs
+*.log
+
+# never commit secrets
+.env
+.env.*
+*.local
+groq-key.txt
